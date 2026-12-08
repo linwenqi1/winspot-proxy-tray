@@ -1,0 +1,22 @@
+# Build artifacts & generated Windows resources
+/dist/
+*.exe
+*.exe~
+*.dll
+*.sys
+*.syso
+/build/windows/icon.ico
+
+# Runtime synced CLI core binaries & metadata (synced via scripts/sync-core.ps1)
+/core/
+
+# Portable runtime data & caches
+/data/
+fakeip-cache.json
+config.json
+
+# IDE / OS
+.vscode/
+.idea/
+*.log
+Thumbs.db
