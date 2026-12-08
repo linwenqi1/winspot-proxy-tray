@@ -17,10 +17,10 @@ import (
 const cliSingletonMutexName = `Global\winspot-proxy-cli-singleton`
 
 var (
-	kernel32                 = windows.NewLazySystemDLL("kernel32.dll")
-	procGetConsoleWindow     = kernel32.NewProc("GetConsoleWindow")
-	procAttachConsole        = kernel32.NewProc("AttachConsole")
-	procFreeConsole          = kernel32.NewProc("FreeConsole")
+	kernel32                  = windows.NewLazySystemDLL("kernel32.dll")
+	procGetConsoleProcessList = kernel32.NewProc("GetConsoleProcessList")
+	procAttachConsole         = kernel32.NewProc("AttachConsole")
+	procFreeConsole           = kernel32.NewProc("FreeConsole")
 	procSetConsoleCtrlHandler = kernel32.NewProc("SetConsoleCtrlHandler")
 
 	consoleMu sync.Mutex
@@ -59,9 +59,12 @@ func IsCLIRunning() bool {
 	return errors.Is(err, windows.ERROR_ACCESS_DENIED)
 }
 
+// hasAttachedConsole reports whether the current process is attached to any console,
+// including headless/ConPTY consoles (e.g. GitHub Actions) where GetConsoleWindow() is 0.
 func hasAttachedConsole() bool {
-	hwnd, _, _ := procGetConsoleWindow.Call()
-	return hwnd != 0
+	var pid uint32
+	n, _, _ := procGetConsoleProcessList.Call(uintptr(unsafe.Pointer(&pid)), 1)
+	return n > 0
 }
 
 // configureHiddenProcess sets Windows process creation flags so hotspot-cli.exe
