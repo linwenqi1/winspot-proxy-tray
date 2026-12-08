@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	AppName = "winspot-proxy-gui"
+	AppName = "winspot-proxy-tray"
 
 	DNSModeFakeIP   = "fakeip"
 	DNSModeUpstream = "upstream"
@@ -25,7 +25,7 @@ const (
 	UDPModeSOCKS5   = "socks5"
 )
 
-// Config holds persisted user settings for winspot-proxy-gui.
+// Config holds persisted user settings for winspot-proxy-tray.
 // Field defaults mirror hotspot-proxy/internal/config, except SocksPort starts at 0
 // so first-time users explicitly enter their local SOCKS5 port.
 type Config struct {
@@ -275,7 +275,7 @@ func ProbeSocks(ip string, port int, timeout time.Duration) error {
 	return nil
 }
 
-// Store persists GUI configuration and runtime files under a dedicated data directory.
+// Store persists tray app configuration and runtime files under a dedicated data directory.
 type Store struct {
 	dataDir string
 }
@@ -289,7 +289,7 @@ func NewStore(dataDir string) *Store {
 }
 
 // ResolveDataDir returns <exeDir>/data when a sibling "portable" file exists;
-// otherwise %APPDATA%/winspot-proxy-gui (falling back to os.UserConfigDir or cwd).
+// otherwise %APPDATA%/winspot-proxy-tray (falling back to os.UserConfigDir or cwd).
 func ResolveDataDir() string {
 	if exe, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exe)

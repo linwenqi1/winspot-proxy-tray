@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"winspot-proxy-gui/internal/config"
+	"winspot-proxy-tray/internal/config"
 )
 
 // TestHelperChildProcess acts as a fake hotspot-cli.exe subprocess during tests.
@@ -74,7 +74,7 @@ func TestHelperChildProcess(t *testing.T) {
 			_ = os.WriteFile(outFile, []byte("NO_GRACEFUL_MARKER"), 0o600)
 			os.Exit(6)
 		}
-		_ = os.WriteFile(outFile, []byte("DETACHED_GUI_GRACEFUL_OK"), 0o600)
+		_ = os.WriteFile(outFile, []byte("DETACHED_TRAY_GRACEFUL_OK"), 0o600)
 		os.Exit(0)
 	}
 
@@ -239,7 +239,7 @@ func TestSupervisorGracefulStopFromNoConsoleParent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read detached result failed: %v", err)
 	}
-	if string(raw) != "DETACHED_GUI_GRACEFUL_OK" {
+	if string(raw) != "DETACHED_TRAY_GRACEFUL_OK" {
 		t.Fatalf("unexpected detached result: %q", string(raw))
 	}
 }

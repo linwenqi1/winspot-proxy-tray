@@ -70,7 +70,7 @@ func hasAttachedConsole() bool {
 func configureHiddenProcess(cmd *exec.Cmd) (ownConsole bool) {
 	flags := uint32(windows.CREATE_NEW_PROCESS_GROUP)
 	if !hasAttachedConsole() {
-		// GUI subsystem process (no parent console): create a dedicated hidden console
+		// Windows subsystem app (no parent console): create a dedicated hidden console
 		// so AttachConsole + GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT) works reliably.
 		flags |= windows.CREATE_NEW_CONSOLE
 		ownConsole = true
@@ -98,7 +98,7 @@ func sendGracefulStop(pid uint32, ownConsole bool) error {
 		}()
 	}
 
-	// Shield our own GUI process from reacting to the control event we emit.
+	// Shield our own tray process from reacting to the control event we emit.
 	_, _, _ = procSetConsoleCtrlHandler.Call(0, 1)
 	defer func() {
 		// Brief delay before restoring handler so the async ctrl event completes safely.
@@ -113,7 +113,7 @@ func sendGracefulStop(pid uint32, ownConsole bool) error {
 }
 
 // jobGuard owns a Windows Job Object configured with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-// so hotspot-cli.exe can never outlive a crashed or force-terminated GUI process.
+// so hotspot-cli.exe can never outlive a crashed or force-terminated tray process.
 type jobGuard struct {
 	handle windows.Handle
 }

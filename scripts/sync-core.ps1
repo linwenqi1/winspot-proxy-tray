@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Sync winspot-proxy-cli runtime binaries (hotspot-cli.exe, WinDivert.dll, WinDivert64.sys)
-    into the GUI core/ directory without modifying the upstream CLI repository.
+    into the tray app core/ directory without modifying the upstream CLI repository.
 
 .PARAMETER FromLocal
     Path to a local checkout of winspot-proxy-cli (default: ..\hotspot-proxy).
@@ -44,7 +44,7 @@ if ($FromRelease) {
     }
 
     Write-Host "[sync-core] Querying GitHub Release: $apiUrl"
-    $headers = @{ "User-Agent" = "winspot-proxy-gui-sync" }
+    $headers = @{ "User-Agent" = "winspot-proxy-tray-sync" }
     $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers
 
     $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("winspot-sync-" + [guid]::NewGuid().ToString("N"))

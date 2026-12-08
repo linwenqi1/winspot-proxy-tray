@@ -1,4 +1,4 @@
-module winspot-proxy-gui
+module winspot-proxy-tray
 
 go 1.27
 

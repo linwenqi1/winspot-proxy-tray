@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Build winspot-proxy-gui.exe (pure Go, zero CGO) and assemble a ready-to-run dist/ folder
+    Build winspot-proxy-tray.exe (pure Go, zero CGO) and assemble a ready-to-run dist/ folder
     with core/ (hotspot-cli.exe, WinDivert.dll, WinDivert64.sys).
 
 .PARAMETER FromLocal
@@ -39,7 +39,14 @@ Write-Host "[build] Generating build/windows/icon.ico ..."
 & go -C $RepoRoot run ./cmd/genicon $IconPath
 if ($LASTEXITCODE -ne 0) { throw "genicon failed" }
 
-if (-not (Test-Path $SysoPath)) {
+$needSyso = -not (Test-Path $SysoPath)
+if (-not $needSyso) {
+    $sysoTime = (Get-Item $SysoPath).LastWriteTimeUtc
+    if ((Get-Item $Manifest).LastWriteTimeUtc -gt $sysoTime -or (Get-Item $IconPath).LastWriteTimeUtc -gt $sysoTime) {
+        $needSyso = $true
+    }
+}
+if ($needSyso) {
     Write-Host "[build] Generating Windows UAC + Icon resource ($SysoPath) ..."
     & go -C $RepoRoot run github.com/akavel/rsrc@v0.10.2 -arch amd64 -manifest $Manifest -ico $IconPath -o $SysoPath
     if ($LASTEXITCODE -ne 0) { throw "rsrc failed" }
@@ -48,7 +55,7 @@ if (-not (Test-Path $SysoPath)) {
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $DistDir "core") | Out-Null
 
-$outExe = Join-Path $DistDir "winspot-proxy-gui.exe"
+$outExe = Join-Path $DistDir "winspot-proxy-tray.exe"
 Write-Host "[build] Building $outExe (CGO_ENABLED=0, Wails production) ..."
 $prevCgo = $env:CGO_ENABLED
 try {
@@ -61,10 +68,14 @@ try {
 
 foreach ($f in @("hotspot-cli.exe", "WinDivert.dll", "WinDivert64.sys")) {
     $src = Join-Path $CoreDir $f
+    $dst = Join-Path $DistDir "core\$f"
     if (-not (Test-Path $src)) {
         throw "Missing core runtime file: $src"
     }
-    Copy-Item -Path $src -Destination (Join-Path $DistDir "core\$f") -Force
+    if ((Test-Path $dst) -and ((Get-FileHash $src -Algorithm SHA256).Hash -eq (Get-FileHash $dst -Algorithm SHA256).Hash)) {
+        continue
+    }
+    Copy-Item -Path $src -Destination $dst -Force
 }
 
 Write-Host "[build] Done! Ready to run:"

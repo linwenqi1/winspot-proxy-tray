@@ -17,7 +17,7 @@ type LogEntry struct {
 	Seq       uint64 `json:"seq"`
 	Timestamp string `json:"timestamp"`
 	Level     string `json:"level"`  // INFO, WARN, ERROR, DEBUG, STATS
-	Source    string `json:"source"` // stdout, stderr, gui
+	Source    string `json:"source"` // stdout, stderr, tray
 	Message   string `json:"message"`
 }
 
@@ -170,11 +170,11 @@ func (p *StreamParser) Snapshot() StatsSnapshot {
 	return p.stats
 }
 
-// AppendGUI appends a GUI-originated log message (e.g., startup/shutdown notices).
-func (p *StreamParser) AppendGUI(level, msg string) LogEntry {
+// AppendApp appends a tray-app-originated log message (e.g., startup/shutdown notices).
+func (p *StreamParser) AppendApp(level, msg string) LogEntry {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.appendLocked(strings.ToUpper(level), "gui", msg, time.Now())
+	return p.appendLocked(strings.ToUpper(level), "tray", msg, time.Now())
 }
 
 // ParseLine parses one line from stdout or stderr at timestamp now.

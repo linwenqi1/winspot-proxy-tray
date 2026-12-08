@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"winspot-proxy-gui/internal/config"
-	"winspot-proxy-gui/internal/parser"
+	"winspot-proxy-tray/internal/config"
+	"winspot-proxy-tray/internal/parser"
 )
 
 // State represents the supervised proxy lifecycle state.
@@ -199,7 +199,7 @@ func (s *Supervisor) Start(cfg config.Config) error {
 	s.parser.ResetMetrics()
 	s.mu.Unlock()
 
-	s.emitGUILog("INFO", fmt.Sprintf("正在启动代理内核 (SOCKS5=%s, DNS=%s, UDP=%s)...", cfg.SocksAddr(), cfg.DNSMode, cfg.UDPMode))
+	s.emitAppLog("INFO", fmt.Sprintf("正在启动代理内核 (SOCKS5=%s, DNS=%s, UDP=%s)...", cfg.SocksAddr(), cfg.DNSMode, cfg.UDPMode))
 	s.emitStatus()
 
 	ownConsole := configureHiddenProcess(cmd)
@@ -216,7 +216,7 @@ func (s *Supervisor) Start(cfg config.Config) error {
 
 	job, jobErr := newKillOnCloseJob()
 	if jobErr != nil {
-		s.emitGUILog("WARN", fmt.Sprintf("创建 Windows Job Object 失败（将继续启动）: %v", jobErr))
+		s.emitAppLog("WARN", fmt.Sprintf("创建 Windows Job Object 失败（将继续启动）: %v", jobErr))
 	}
 
 	if err := cmd.Start(); err != nil {
@@ -229,7 +229,7 @@ func (s *Supervisor) Start(cfg config.Config) error {
 
 	if job != nil {
 		if assignErr := job.AssignPID(cmd.Process.Pid); assignErr != nil {
-			s.emitGUILog("WARN", fmt.Sprintf("绑定进程至 Job Object 失败: %v", assignErr))
+			s.emitAppLog("WARN", fmt.Sprintf("绑定进程至 Job Object 失败: %v", assignErr))
 			job.Close()
 			job = nil
 		}
@@ -282,11 +282,11 @@ func (s *Supervisor) Stop() error {
 	pid := uint32(cmd.Process.Pid)
 	s.mu.Unlock()
 
-	s.emitGUILog("INFO", "正在优雅停止代理并恢复热点直连...")
+	s.emitAppLog("INFO", "正在优雅停止代理并恢复热点直连...")
 	s.emitStatus()
 
 	if err := sendGracefulStop(pid, ownConsole); err != nil {
-		s.emitGUILog("WARN", fmt.Sprintf("发送优雅退出信号失败，将直接终止内核进程: %v", err))
+		s.emitAppLog("WARN", fmt.Sprintf("发送优雅退出信号失败，将直接终止内核进程: %v", err))
 		_ = cmd.Process.Kill()
 	}
 
@@ -297,7 +297,7 @@ func (s *Supervisor) Stop() error {
 	case <-doneCh:
 		return nil
 	case <-timer.C:
-		s.emitGUILog("WARN", "内核优雅退出超时，执行强制终止")
+		s.emitAppLog("WARN", "内核优雅退出超时，执行强制终止")
 		_ = cmd.Process.Kill()
 		<-doneCh
 		return nil
@@ -374,7 +374,7 @@ func (s *Supervisor) failStart(msg string) {
 	s.lastError = msg
 	s.activeConfig = nil
 	s.mu.Unlock()
-	s.emitGUILog("ERROR", msg)
+	s.emitAppLog("ERROR", msg)
 	s.emitStatus()
 }
 
@@ -465,17 +465,17 @@ func (s *Supervisor) waitProcess(cmd *exec.Cmd, ioWG *sync.WaitGroup, doneCh cha
 	}
 
 	if finalState == StateStopped {
-		s.emitGUILog("INFO", "代理已停止，热点已恢复直连")
+		s.emitAppLog("INFO", "代理已停止，热点已恢复直连")
 	} else if finalState == StateError {
-		s.emitGUILog("ERROR", finalErr)
+		s.emitAppLog("ERROR", finalErr)
 	}
 
 	close(doneCh)
 	s.emitStatus()
 }
 
-func (s *Supervisor) emitGUILog(level, msg string) {
-	entry := s.parser.AppendGUI(level, msg)
+func (s *Supervisor) emitAppLog(level, msg string) {
+	entry := s.parser.AppendApp(level, msg)
 	if s.opts.OnLog != nil {
 		s.opts.OnLog(entry)
 	}

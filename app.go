@@ -11,10 +11,10 @@ import (
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"winspot-proxy-gui/internal/config"
-	"winspot-proxy-gui/internal/parser"
-	"winspot-proxy-gui/internal/supervisor"
-	"winspot-proxy-gui/internal/tray"
+	"winspot-proxy-tray/internal/config"
+	"winspot-proxy-tray/internal/parser"
+	"winspot-proxy-tray/internal/supervisor"
+	"winspot-proxy-tray/internal/tray"
 )
 
 // BootstrapData is returned on initial frontend load so the UI renders in one round-trip.

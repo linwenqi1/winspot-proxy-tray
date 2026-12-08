@@ -9,7 +9,7 @@ import (
 
 	"fyne.io/systray"
 
-	"winspot-proxy-gui/internal/supervisor"
+	"winspot-proxy-tray/internal/supervisor"
 )
 
 // Callbacks bridges user interactions from the Windows system tray to App.

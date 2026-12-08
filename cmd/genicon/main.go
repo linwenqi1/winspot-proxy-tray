@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"winspot-proxy-gui/internal/tray"
+	"winspot-proxy-tray/internal/tray"
 )
 
 // Small utility to export the programmatic multi-size icon.ico into build/windows/icon.ico

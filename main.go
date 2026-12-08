@@ -12,7 +12,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
-	"winspot-proxy-gui/internal/config"
+	"winspot-proxy-tray/internal/config"
 )
 
 //go:embed all:frontend/dist
@@ -45,7 +45,7 @@ func main() {
 			app,
 		},
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "winspot-proxy-gui-single-instance-v1",
+			UniqueId: "winspot-proxy-tray-single-instance-v1",
 			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
 				app.ShowWindow()
 			},

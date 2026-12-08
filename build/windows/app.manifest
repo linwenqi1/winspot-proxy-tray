@@ -3,7 +3,7 @@
   <assemblyIdentity
     version="1.0.0.0"
     processorArchitecture="amd64"
-    name="winspot.proxy.gui"
+    name="winspot.proxy.tray"
     type="win32"
   />
   <description>Windows Hotspot Transparent Proxy Tray</description>
