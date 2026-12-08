@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      cli_ref:
+        description: 'winspot-proxy-cli 分支、tag 或 commit SHA（默认 main）'
+        required: false
+        default: 'main'
+        type: string
+      version:
+        description: '手动试构建版本号（仅用于打包命名，不创建 GitHub Release）'
+        required: false
+        default: 'dev'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout winspot-proxy-tray
+        uses: actions/checkout@v4
+        with:
+          path: winspot-proxy-tray
+
+      - name: Checkout upstream winspot-proxy-cli
+        uses: actions/checkout@v4
+        with:
+          repository: linwenqi1/winspot-proxy-cli
+          ref: ${{ inputs.cli_ref || 'main' }}
+          path: hotspot-proxy
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: hotspot-proxy/go.mod
+          check-latest: true
+          cache-dependency-path: |
+            winspot-proxy-tray/go.sum
+            hotspot-proxy/go.sum
+
+      - name: Resolve version and CLI commit metadata
+        id: meta
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $ver = "${{ github.ref_name }}"
+          } else {
+            $ver = "${{ inputs.version || 'dev' }}"
+          }
+          $cliSha   = (git -C hotspot-proxy rev-parse HEAD).Trim()
+          $cliShort = (git -C hotspot-proxy rev-parse --short HEAD).Trim()
+          $cliDate  = (git -C hotspot-proxy show -s --format=%cs HEAD).Trim()
+
+          "version=$ver"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "cli_sha=$cliSha"     | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "cli_short=$cliShort" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "cli_date=$cliDate"   | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          Write-Host "Release version : $ver"
+          Write-Host "CLI commit      : $cliShort ($cliSha, $cliDate)"
+
+      - name: Vet and test winspot-proxy-tray
+        run: |
+          go -C winspot-proxy-tray vet ./...
+          go -C winspot-proxy-tray test -count=1 -v ./...
+
+      - name: Build winspot-proxy-tray and sync CLI core
+        run: |
+          ./winspot-proxy-tray/scripts/build.ps1 -FromLocal hotspot-proxy
+
+      - name: Package zip, SHA256SUMS and release notes
+        run: |
+          ./winspot-proxy-tray/scripts/package-release.ps1 `
+            -Version "${{ steps.meta.outputs.version }}" `
+            -CliDir hotspot-proxy `
+            -CliSha "${{ steps.meta.outputs.cli_sha }}" `
+            -CliShortSha "${{ steps.meta.outputs.cli_short }}" `
+            -CliDate "${{ steps.meta.outputs.cli_date }}"
+
+          Write-Host "=== Generated release-notes.md ==="
+          Get-Content winspot-proxy-tray/dist/release/release-notes.md
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: winspot-proxy-tray-${{ steps.meta.outputs.version }}-windows-amd64
+          path: |
+            winspot-proxy-tray/dist/release/*.zip
+            winspot-proxy-tray/dist/release/SHA256SUMS.txt
+            winspot-proxy-tray/dist/release/release-notes.md
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: winspot-proxy-tray/dist/release/release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            winspot-proxy-tray/dist/release/*.zip
+            winspot-proxy-tray/dist/release/SHA256SUMS.txt

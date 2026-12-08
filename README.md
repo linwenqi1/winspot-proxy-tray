@@ -19,7 +19,10 @@ winspot-proxy-tray/
 ├── build/windows/                 # UAC requireAdministrator 清单与程序图标
 ├── scripts/
 │   ├── sync-core.ps1              # 从本地 ../hotspot-proxy 或 GitHub Release 同步内核
-│   └── build.ps1                  # 一键编译 dist/winspot-proxy-tray.exe + dist/core/
+│   ├── build.ps1                  # 一键编译 dist/winspot-proxy-tray.exe + dist/core/
+│   └── package-release.ps1        # 打包发布 .zip、SHA256SUMS.txt 与 Release Notes
+├── .github/workflows/
+│   └── release.yml                # 推送 v* tag 自动拉取编译 CLI 并发布 GitHub Release
 ├── core/                          # 同步后的 hotspot-cli.exe + WinDivert.dll + WinDivert64.sys
 └── internal/
     ├── config/                    # 配置持久化、校验与 CLI 参数构建
@@ -48,3 +51,12 @@ go test -v ./...
 ```
 
 构建完成后直接双击 `dist\winspot-proxy-tray.exe`（会自动请求 Windows 管理员 UAC 提权）。首次打开填写 SOCKS5 端口（如 Clash Verge `7897`、Mihomo `7890`），点击主开关即可开启热点透明代理。
+
+## 发布新版本（GitHub Actions）
+
+更新 [CHANGELOG.md](CHANGELOG.md) 后推送 `v*` 标签即可自动测试、跨仓库编译最新 `winspot-proxy-cli` 内核并发布 `.zip` 与 `SHA256SUMS.txt`：
+
+```powershell
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin main --follow-tags
+```
