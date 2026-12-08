@@ -1,62 +1,52 @@
 # winspot-proxy-tray
 
-Windows 移动热点透明代理的系统托盘工具，**零侵入复用** [winspot-proxy-cli](https://github.com/linwenqi1/winspot-proxy-cli) 作为内核（Sidecar 模式），上游 CLI 更新后一键同步即可生效。
+English | [简体中文](README.zh-CN.md)
 
-## 核心特性
+A lightweight Windows system tray app for transparently routing **Windows Mobile Hotspot** traffic through a SOCKS5 proxy — powered by [winspot-proxy-cli](https://github.com/linwenqi1/winspot-proxy-cli).
 
-- **系统托盘常驻**：关闭窗口自动最小化至托盘；托盘 4 色状态图标（灰/蓝/绿/黄红）+ 悬停实时网速 + 单击显隐面板 + 右键一键启停与彻底退出。
-- **聚焦核心开关**：主界面仅保留居中电源开关、2×2 实时监控与单行 SOCKS5 配置；「高级设置」与「日志」收进底栏低存在感入口，以侧滑面板打开。
-- **优雅退出、不留孤儿**：停止或退出时向隐藏控制台子进程投递 `CTRL_BREAK_EVENT`，触发 `hotspot-cli.exe` 冲刷 TCP `RST` 并持久化 `fakeip-cache.json`，配合 Windows Job Object 确保异常退出也不残留进程。
-- **配置持久化**：自动保存至 `%APPDATA%\winspot-proxy-tray\config.json`（同目录放置空文件 `portable` 可切换绿色便携模式存入 `data/`）。
-- **纯 Go 零 CGO、零前端依赖**：基于 Wails v2 + 原生 HTML/CSS/JS + `fyne.io/systray`，无需 MinGW / Node.js 构建链。
+Connect your phone, tablet, or game console to your PC's Windows Mobile Hotspot with **zero client-side proxy setup** and **no TUN mode** required on your proxy client.
 
-## 目录结构
+## Features
 
-```text
-winspot-proxy-tray/
-├── main.go / app.go               # Wails 窗口、单实例唤醒、托盘与面板绑定
-├── frontend/dist/                 # 原生 HTML/CSS/JS (//go:embed 打包)
-├── build/windows/                 # UAC requireAdministrator 清单与程序图标
-├── scripts/
-│   ├── sync-core.ps1              # 从本地 ../hotspot-proxy 或 GitHub Release 同步内核
-│   ├── build.ps1                  # 一键编译 dist/winspot-proxy-tray.exe + dist/core/
-│   └── package-release.ps1        # 打包发布 .zip、SHA256SUMS.txt 与 Release Notes
-├── .github/workflows/
-│   └── release.yml                # 推送 v* tag 自动拉取编译 CLI 并发布 GitHub Release
-├── core/                          # 同步后的 hotspot-cli.exe + WinDivert.dll + WinDivert64.sys
-└── internal/
-    ├── config/                    # 配置持久化、校验与 CLI 参数构建
-    ├── parser/                    # slog/统计行解析、实时速率计算、日志环形缓冲
-    ├── supervisor/                # Windows 子进程托管、Job Object、CTRL_BREAK 优雅退出
-    └── tray/                      # 4 色动态托盘图标与右键菜单
-```
+- **System tray first**: Minimizes to the notification area when closed; live 4-color status icon (idle / transitioning / running / warning or error), hover speed tooltip, single-click window toggle, and right-click start/stop/quit menu.
+- **Clean, focused interface**: Centered power toggle, 2×2 live metrics (download/upload speed & totals, active TCP connections, DNS hijacks & Fake-IP pool), and a single-line SOCKS5 address bar with one-click connectivity test.
+- **Out-of-the-way advanced controls**: DNS mode (`fakeip` / `upstream` / `off`), UDP policy (`drop-quic` / `socks5`), hotspot subnet settings, and real-time logs live in quiet footer slide-over panels.
+- **Graceful shutdown & instant recovery**: Stopping the proxy or exiting the tray cleanly signals the underlying engine to flush active TCP connections (`RST`) and persist the Fake-IP cache, immediately restoring direct internet access for hotspot devices.
+- **Zero-modification upstream core**: Bundles `hotspot-cli.exe` alongside `WinDivert.dll` and `WinDivert64.sys` as a managed sidecar process so core improvements from [winspot-proxy-cli](https://github.com/linwenqi1/winspot-proxy-cli) stay in sync.
 
-## 快速构建与同步上游 CLI
+## Requirements
 
-```powershell
-# 如访问 proxy.golang.org 超时，可先设置国内 Go 代理
-$env:GOPROXY = "https://goproxy.cn,direct"
+- **Windows 10 / 11 (64-bit)** with **Mobile Hotspot** enabled
+- **Administrator privileges** (requested automatically via UAC on launch, required by WinDivert)
+- **A running SOCKS5 proxy** (e.g., Clash Verge on `127.0.0.1:7897`, Mihomo on `127.0.0.1:7890`, v2rayN, sing-box — turning **off** TUN mode is recommended to avoid route conflicts)
+- Connected mobile devices should have Wi-Fi manual proxy set to **Off / None**
 
-# 1. 仅同步上游 CLI 内核（默认从同级 ../hotspot-proxy 编译，不修改原目录）
-.\scripts\sync-core.ps1
+## Quick Start
 
-# 或者直接从 GitHub Releases 拉取最新版内核
-.\scripts\sync-core.ps1 -FromRelease latest
+1. Download the latest `winspot-proxy-tray-*-windows-amd64.zip` from [Releases](https://github.com/linwenqi1/winspot-proxy-tray/releases).
+2. Extract the archive to any folder (keep `winspot-proxy-tray.exe` and the `core/` folder together).
+3. Double-click `winspot-proxy-tray.exe` and approve the Administrator UAC prompt.
+4. Enter your SOCKS5 IP and port (click **测试 / Test** to verify connectivity), then click the power button to start.
 
-# 2. 一键编译并打包到 dist/（生成 dist/winspot-proxy-tray.exe 与 dist/core/）
-.\scripts\build.ps1
+## Tray Behavior & Data Storage
 
-# 3. 运行单元测试与优雅退出集成测试
-go test -v ./...
-```
+- **Closing the window (`×`)** hides it to the system tray while keeping the proxy active. To stop the proxy and exit completely, right-click the tray icon and choose **退出 (Quit)**.
+- **Settings & Fake-IP cache** are automatically saved in:
+  - `%APPDATA%\winspot-proxy-tray\config.json`
+  - `%APPDATA%\winspot-proxy-tray\fakeip-cache.json`
+- **Portable mode**: Place an empty file named `portable` (no extension) next to `winspot-proxy-tray.exe` to store configuration and cache in a local `data/` directory instead.
 
-构建完成后直接双击 `dist\winspot-proxy-tray.exe`（会自动请求 Windows 管理员 UAC 提权）。首次打开填写 SOCKS5 端口（如 Clash Verge `7897`、Mihomo `7890`），点击主开关即可开启热点透明代理。
+## Troubleshooting
 
-## 发布新版本（GitHub Actions）
+- **Port unreachable / connection refused**: Verify your proxy client is running and listening on the exact SOCKS5 port configured.
+- **Already running conflict**: Close any standalone `hotspot-cli.exe` terminal before starting from the tray.
+- **Host IP auto-detection picks the wrong adapter**: Open **Advanced Settings** from the bottom bar and explicitly set your physical outbound IPv4 address (`Host IP`).
+- **Residual network issue after an abnormal kill**: Run `sc stop WinDivert` in an elevated PowerShell window.
 
-更新 [CHANGELOG.md](CHANGELOG.md) 后推送 `v*` 标签即可自动测试、跨仓库编译最新 `winspot-proxy-cli` 内核并发布 `.zip` 与 `SHA256SUMS.txt`：
+## Contributing & Building from Source
 
-```powershell
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin main --follow-tags
-```
+Interested in building from source, syncing a custom `winspot-proxy-cli` version, or opening a pull request? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Released under the [MIT License](LICENSE). Powered by [winspot-proxy-cli](https://github.com/linwenqi1/winspot-proxy-cli) and official signed WinDivert binaries (see `THIRD_PARTY.md` in release packages for third-party license notices).

@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       cli_ref:
-        description: 'winspot-proxy-cli 分支、tag 或 commit SHA（默认 main）'
+        description: 'winspot-proxy-cli branch, tag, or commit SHA (default: main)'
         required: false
         default: 'main'
         type: string
       version:
-        description: '手动试构建版本号（仅用于打包命名，不创建 GitHub Release）'
+        description: 'Version label for manual dry-run build (does not create a GitHub Release)'
         required: false
         default: 'dev'
         type: string

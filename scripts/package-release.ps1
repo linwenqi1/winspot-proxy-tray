@@ -75,7 +75,7 @@ Copy-Item -Path $trayExe -Destination (Join-Path $StageRoot "winspot-proxy-tray.
 foreach ($f in @("hotspot-cli.exe", "WinDivert.dll", "WinDivert64.sys")) {
     Copy-Item -Path (Join-Path $DistDir "core\$f") -Destination (Join-Path $StageRoot "core\$f") -Force
 }
-foreach ($doc in @("LICENSE", "README.md")) {
+foreach ($doc in @("LICENSE", "README.md", "README.zh-CN.md")) {
     $docPath = Join-Path $RepoRoot $doc
     if (Test-Path $docPath) {
         Copy-Item -Path $docPath -Destination (Join-Path $StageRoot $doc) -Force
@@ -129,10 +129,10 @@ if (-not $sectionBody) {
 }
 
 $cliMetaLine = if ($CliSha) {
-    $dateSuffix = if ($CliDate) { "（提交日期 ``$CliDate``）" } else { "" }
-    "- **内置内核**：[``winspot-proxy-cli`` @ ``$CliShortSha``](https://github.com/linwenqi1/winspot-proxy-cli/commit/$CliSha)$dateSuffix"
+    $dateSuffix = if ($CliDate) { " (commit date ``$CliDate``)" } else { "" }
+    "- **Bundled Core**: [``winspot-proxy-cli`` @ ``$CliShortSha``](https://github.com/linwenqi1/winspot-proxy-cli/commit/$CliSha)$dateSuffix"
 } else {
-    "- **内置内核**：``winspot-proxy-cli``"
+    "- **Bundled Core**: ``winspot-proxy-cli``"
 }
 
 $notes = @"
@@ -140,11 +140,11 @@ $sectionBody
 
 ---
 
-### 构建与校验信息
+### Build & Verification
 
 $cliMetaLine
-- **目标平台**：Windows 64 位 (``windows/amd64``)
-- **产物校验 (SHA256)**：
+- **Platform**: Windows 64-bit (``windows/amd64``)
+- **Checksums (SHA256)**:
   - ``$zipName``: ``$zipHash``
 "@
 
