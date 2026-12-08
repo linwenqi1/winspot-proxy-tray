@@ -7,212 +7,195 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <main class="main-content" id="mainContent">
-      <!-- 1. 核心开关与实时状态卡片 -->
-      <section class="card hero-card" id="heroCard" data-state="stopped">
-        <div class="hero-top">
-          <div class="status-block">
-            <div class="status-title-row">
-              <span class="status-dot" id="statusDot"></span>
-              <h1 class="status-title" id="statusTitle">已停止</h1>
-            </div>
-            <p class="status-sub" id="statusSub">热点流量当前走系统直连</p>
-          </div>
+  <div class="app">
+    <!-- ============ 主视图 ============ -->
+    <section class="view view-main" id="viewMain">
+      <div class="main-scroll">
+        <!-- 1. 主开关 -->
+        <div class="hero" id="hero" data-state="stopped">
+          <button type="button" class="power" id="powerBtn" aria-label="开启或停止热点代理">
+            <span class="power-ring"></span>
+            <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.5v8" />
+              <path d="M6.4 6.9a7.6 7.6 0 1 0 11.2 0" />
+            </svg>
+          </button>
+          <h1 class="hero-title" id="statusTitle">未开启</h1>
+          <p class="hero-sub" id="statusSub">热点设备当前直连上网</p>
+          <div class="banner hidden" id="statusBanner"></div>
+        </div>
 
-          <label class="switch" title="开启或停止热点透明代理">
-            <input type="checkbox" id="proxyToggle" />
-            <span class="slider"></span>
+        <!-- 2. 实时监控（停止时显示占位，布局不跳动） -->
+        <div class="metrics" id="metrics" data-active="false">
+          <div class="metric">
+            <span class="m-label">↓ 下行</span>
+            <span class="m-value mono" id="mDown">—</span>
+            <span class="m-sub" id="mDownSub">&nbsp;</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">↑ 上行</span>
+            <span class="m-value mono" id="mUp">—</span>
+            <span class="m-sub" id="mUpSub">&nbsp;</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">TCP 连接</span>
+            <span class="m-value mono" id="mTCP">—</span>
+            <span class="m-sub" id="mTCPSub">&nbsp;</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">DNS 劫持</span>
+            <span class="m-value mono" id="mDNS">—</span>
+            <span class="m-sub" id="mDNSSub">&nbsp;</span>
+          </div>
+        </div>
+        <p class="udp-note hidden" id="udpNote"></p>
+
+        <!-- 3. SOCKS5 -->
+        <div class="socks">
+          <label class="socks-label" for="socksPort">SOCKS5 代理</label>
+          <div class="socks-field" id="socksField">
+            <input type="text" id="socksIp" class="socks-ip mono" placeholder="127.0.0.1" spellcheck="false" autocomplete="off" />
+            <span class="socks-colon">:</span>
+            <input type="number" id="socksPort" class="socks-port mono" placeholder="端口" min="1" max="65535" autocomplete="off" />
+            <button type="button" class="socks-test" id="btnProbe">测试</button>
+          </div>
+          <div class="socks-hint">
+            <span id="policyHint">Fake-IP · 丢弃 QUIC</span>
+            <span class="probe" id="probeFeedback"></span>
+          </div>
+          <p class="field-error hidden" id="socksError"></p>
+          <div class="dirty hidden" id="dirtyBar">
+            <span>配置已修改，重启后生效</span>
+            <button type="button" class="dirty-btn" id="btnRestart">立即重启</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 底栏：高级功能低存在感入口 -->
+      <footer class="footer">
+        <span class="core" id="footerCore"><i class="core-dot"></i><span id="footerCoreText">检测内核…</span></span>
+        <nav class="footer-links">
+          <button type="button" class="link" id="btnOpenAdv">高级设置<i class="link-dot hidden" id="advDot"></i></button>
+          <span class="sep">·</span>
+          <button type="button" class="link" id="btnOpenLogs">日志<i class="link-dot hidden" id="logDot"></i></button>
+        </nav>
+      </footer>
+    </section>
+
+    <!-- ============ 高级设置面板 ============ -->
+    <section class="view view-sheet" id="viewAdv" aria-hidden="true">
+      <header class="sheet-head">
+        <button type="button" class="back" data-back aria-label="返回">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <h2>高级设置</h2>
+        <span class="sheet-meta" id="advMeta">默认</span>
+      </header>
+
+      <div class="sheet-body">
+        <p class="sheet-note hidden" id="advRunningNote">代理运行中，修改将在重启后生效</p>
+
+        <div class="group">
+          <h3 class="group-title">DNS</h3>
+          <div class="field">
+            <label for="dnsMode">劫持模式</label>
+            <select id="dnsMode" class="input">
+              <option value="fakeip">fakeip（推荐，真 socks5h）</option>
+              <option value="upstream">upstream（转发上游 UDP DNS）</option>
+              <option value="off">off（关闭）</option>
+            </select>
+          </div>
+          <div class="field-row" id="fakeipFields">
+            <div class="field">
+              <label for="fakeipCidr">Fake-IP 网段</label>
+              <input type="text" id="fakeipCidr" class="input mono" placeholder="198.19.0.0/16" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="fallbackDns">备用 TCP DNS</label>
+              <input type="text" id="fallbackDns" class="input mono" placeholder="1.1.1.1:53" spellcheck="false" />
+            </div>
+          </div>
+          <div class="field-row hidden" id="upstreamFields">
+            <div class="field">
+              <label for="dnsIp">上游 DNS IP</label>
+              <input type="text" id="dnsIp" class="input mono" placeholder="127.0.0.1" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="dnsPort">上游 DNS 端口</label>
+              <input type="number" id="dnsPort" class="input mono" placeholder="1053" min="1" max="65535" />
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3 class="group-title">UDP</h3>
+          <div class="field">
+            <label for="udpMode">转发策略</label>
+            <select id="udpMode" class="input">
+              <option value="drop-quic">drop-quic（默认，丢弃 QUIC）</option>
+              <option value="socks5">socks5（探测通过走代理，否则回退）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3 class="group-title">热点网络</h3>
+          <div class="field-row">
+            <div class="field">
+              <label for="hotspotCidr">热点网段</label>
+              <input type="text" id="hotspotCidr" class="input mono" placeholder="192.168.137.0/24" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="hotspotGw">热点网关</label>
+              <input type="text" id="hotspotGw" class="input mono" placeholder="192.168.137.1" spellcheck="false" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="hostIp">宿主机出网 IP</label>
+            <input type="text" id="hostIp" class="input mono" placeholder="留空自动探测" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="group">
+          <h3 class="group-title">调试</h3>
+          <label class="check">
+            <input type="checkbox" id="debugMode" />
+            <span>输出单连接与 DNS 调试日志</span>
           </label>
         </div>
 
-        <!-- 实时监控条：仅运行中显示 -->
-        <div class="metrics-strip hidden" id="metricsStrip">
-          <div class="metric-item" title="实时下行速率 / 累计下行">
-            <span class="metric-label">下行</span>
-            <span class="metric-value mono" id="metricDownRate">0 B/s</span>
-            <span class="metric-sub mono" id="metricDownTotal">0 B</span>
-          </div>
-          <div class="metric-item" title="实时上行速率 / 累计上行">
-            <span class="metric-label">上行</span>
-            <span class="metric-value mono" id="metricUpRate">0 B/s</span>
-            <span class="metric-sub mono" id="metricUpTotal">0 B</span>
-          </div>
-          <div class="metric-item" title="活跃 TCP 连接 / 累计连接">
-            <span class="metric-label">TCP 连接</span>
-            <span class="metric-value mono" id="metricTCPActive">0</span>
-            <span class="metric-sub mono" id="metricTCPTotal">累计 0</span>
-          </div>
-          <div class="metric-item" title="DNS 劫持次数 / Fake-IP 缓存池">
-            <span class="metric-label">DNS / 池</span>
-            <span class="metric-value mono" id="metricDNS">0</span>
-            <span class="metric-sub mono" id="metricPool">池 0</span>
-          </div>
-        </div>
+        <p class="field-error hidden" id="advError"></p>
+      </div>
 
-        <!-- UDP 附加胶囊（仅启用 UDP 模式时展示） -->
-        <div class="udp-pill hidden" id="udpPill"></div>
+      <footer class="sheet-foot">
+        <button type="button" class="text-btn" id="btnResetAdv">恢复默认</button>
+        <button type="button" class="text-btn" id="btnClearCache">清空 Fake-IP 缓存</button>
+      </footer>
+    </section>
 
-        <!-- 告警或错误提示条 -->
-        <div class="banner hidden" id="statusBanner"></div>
-      </section>
-
-      <!-- 2. 轻量单行 SOCKS5 配置 -->
-      <section class="card socks-card">
-        <div class="socks-row">
-          <span class="inline-label">SOCKS5</span>
-          <input
-            type="text"
-            id="socksIp"
-            class="input mono ip-input"
-            placeholder="127.0.0.1"
-            spellcheck="false"
-            autocomplete="off"
-          />
-          <span class="colon">:</span>
-          <input
-            type="number"
-            id="socksPort"
-            class="input mono port-input"
-            placeholder="端口"
-            min="1"
-            max="65535"
-            autocomplete="off"
-          />
-          <button type="button" class="btn btn-secondary btn-compact" id="btnProbe">测试</button>
-        </div>
-
-        <div class="socks-meta-row">
-          <span class="policy-hint" id="policyHint">Fake-IP (socks5h) · 丢弃 QUIC</span>
-          <span class="probe-feedback" id="probeFeedback"></span>
-        </div>
-
-        <p class="field-error hidden" id="socksError"></p>
-
-        <!-- 运行中修改配置时显示 -->
-        <div class="dirty-bar hidden" id="dirtyBar">
-          <span>配置已变更，重启代理后生效</span>
-          <button type="button" class="btn btn-primary btn-xs" id="btnRestart">立即重启</button>
-        </div>
-      </section>
-
-      <!-- 3. 折叠区：高级设置（默认隐藏，不点看不到） -->
-      <section class="card accordion-card">
-        <button type="button" class="accordion-trigger" id="btnToggleAdv" aria-expanded="false">
-          <span class="accordion-left">
-            <span class="chevron" id="advChevron">▸</span>
-            <span>高级设置</span>
-          </span>
-          <span class="accordion-meta" id="advMeta">默认</span>
+    <!-- ============ 日志面板 ============ -->
+    <section class="view view-sheet" id="viewLogs" aria-hidden="true">
+      <header class="sheet-head">
+        <button type="button" class="back" data-back aria-label="返回">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-
-        <div class="accordion-body hidden" id="advBody">
-          <div class="form-grid">
-            <div class="field">
-              <label for="dnsMode">DNS 劫持模式</label>
-              <select id="dnsMode" class="input">
-                <option value="fakeip">fakeip（推荐 · 真 socks5h）</option>
-                <option value="upstream">upstream（转发上游 UDP DNS）</option>
-                <option value="off">off（关闭 DNS 劫持）</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <label for="udpMode">UDP 转发策略</label>
-              <select id="udpMode" class="input">
-                <option value="drop-quic">drop-quic（默认 · 丢弃 QUIC）</option>
-                <option value="socks5">socks5（探测通过走代理，否则回退）</option>
-              </select>
-            </div>
-
-            <!-- fakeip 专属字段 -->
-            <div class="field-row" id="fakeipFields">
-              <div class="field">
-                <label for="fakeipCidr">Fake-IP 网段</label>
-                <input type="text" id="fakeipCidr" class="input mono" placeholder="198.19.0.0/16" spellcheck="false" />
-              </div>
-              <div class="field">
-                <label for="fallbackDns">备用 TCP DNS</label>
-                <input type="text" id="fallbackDns" class="input mono" placeholder="1.1.1.1:53" spellcheck="false" />
-              </div>
-            </div>
-
-            <!-- upstream 专属字段 -->
-            <div class="field-row hidden" id="upstreamFields">
-              <div class="field">
-                <label for="dnsIp">上游 DNS IP</label>
-                <input type="text" id="dnsIp" class="input mono" placeholder="127.0.0.1" spellcheck="false" />
-              </div>
-              <div class="field">
-                <label for="dnsPort">上游 DNS 端口</label>
-                <input type="number" id="dnsPort" class="input mono" placeholder="1053" min="1" max="65535" />
-              </div>
-            </div>
-
-            <div class="field-row">
-              <div class="field">
-                <label for="hotspotCidr">热点网段 (CIDR)</label>
-                <input type="text" id="hotspotCidr" class="input mono" placeholder="192.168.137.0/24" spellcheck="false" />
-              </div>
-              <div class="field">
-                <label for="hotspotGw">热点网关</label>
-                <input type="text" id="hotspotGw" class="input mono" placeholder="192.168.137.1" spellcheck="false" />
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="hostIp">宿主机出网 IP（留空则自动探测）</label>
-              <input type="text" id="hostIp" class="input mono" placeholder="自动探测" spellcheck="false" />
-            </div>
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="debugMode" />
-              <span>开启单连接与 DNS 调试日志 (--debug)</span>
-            </label>
-
-            <p class="field-error hidden" id="advError"></p>
-
-            <div class="adv-actions">
-              <button type="button" class="btn btn-ghost btn-xs" id="btnResetAdv">恢复高级项默认</button>
-              <button type="button" class="btn btn-ghost btn-xs" id="btnClearCache">清空 Fake-IP 缓存</button>
-            </div>
-          </div>
+        <h2>运行日志</h2>
+        <div class="segmented">
+          <button type="button" class="seg-btn active" data-filter="all">全部</button>
+          <button type="button" class="seg-btn" data-filter="issues">异常</button>
         </div>
-      </section>
+      </header>
 
-      <!-- 4. 折叠区：运行日志（默认收起） -->
-      <section class="card accordion-card">
-        <button type="button" class="accordion-trigger" id="btnToggleLog" aria-expanded="false">
-          <span class="accordion-left">
-            <span class="chevron" id="logChevron">▸</span>
-            <span>运行日志</span>
-          </span>
-          <span class="log-badge" id="logBadge">正常</span>
-        </button>
+      <div class="log-viewer mono" id="logViewer"></div>
 
-        <div class="accordion-body hidden" id="logBody">
-          <div class="log-toolbar">
-            <div class="segmented">
-              <button type="button" class="seg-btn active" data-filter="all">全部</button>
-              <button type="button" class="seg-btn" data-filter="issues">仅告警/错误</button>
-            </div>
-            <div class="log-actions">
-              <button type="button" class="btn btn-ghost btn-xs" id="btnCopyLogs">复制</button>
-              <button type="button" class="btn btn-ghost btn-xs" id="btnClearLogs">清空</button>
-            </div>
-          </div>
-          <div class="log-viewer mono" id="logViewer">
-            <div class="log-empty">暂无运行日志</div>
-          </div>
+      <footer class="sheet-foot">
+        <span class="muted" id="logCount">0 条</span>
+        <div class="foot-actions">
+          <button type="button" class="text-btn" id="btnCopyLogs">复制</button>
+          <button type="button" class="text-btn" id="btnClearLogs">清空</button>
         </div>
-      </section>
-    </main>
-
-    <!-- 5. 极简底栏 -->
-    <footer class="footer-bar" id="footerBar">
-      <span class="footer-core" id="footerCore">正在检测内核...</span>
-      <span class="footer-tip">关闭窗口将最小化至托盘</span>
-    </footer>
+      </footer>
+    </section>
   </div>
 
   <script src="app.js"></script>

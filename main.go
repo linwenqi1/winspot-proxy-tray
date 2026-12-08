@@ -26,15 +26,15 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:             "winspot-proxy",
-		Width:             430,
-		Height:            340,
-		MinWidth:          380,
-		MinHeight:         300,
-		MaxWidth:          720,
-		MaxHeight:         960,
+		Width:             400,
+		Height:            595,
+		MinWidth:          360,
+		MinHeight:         460,
+		MaxWidth:          560,
+		MaxHeight:         820,
 		StartHidden:       *minimized,
 		HideWindowOnClose: true,
-		BackgroundColour:  &options.RGBA{R: 248, G: 250, B: 252, A: 255},
+		BackgroundColour:  &options.RGBA{R: 245, G: 246, B: 248, A: 255},
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
